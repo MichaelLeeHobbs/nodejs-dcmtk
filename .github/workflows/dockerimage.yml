@@ -59,7 +59,6 @@ jobs:
           BUILDKIT_FRONTEND_ATTRS: >
             {"moby.buildkit.frontend.inline-squash": "true"}
 
-  # Node and OpenSSL from Alpine's packages instead of the official node image (PROJ-3034)
   build-alpine-node:
     runs-on: ubuntu-22.04
     environment: ${{ (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && 'dockerhub' || '' }}
@@ -106,7 +105,7 @@ jobs:
           docker run --rm nodejs-dcmtk:ci sh -euc '
             openssl version
             for tool in findscu movescu storescu storescp dcmsend dcmrecv dcmodify dcmdump dcm2json dcm2xml; do
-              "$tool" --version | head -n 1
+              "$tool" --version
             done
             test "$(id -u node):$(id -g node)" = "1000:1000"'
           echo "node_ver=$node_ver" >> "$GITHUB_OUTPUT"

@@ -67,7 +67,6 @@ RUN mkdir /out \
 FROM ${ALPINE_IMAGE} AS alpine-node
 
 ARG DCMTK_VER
-# apk version constraint, e.g. nodejs~24 or nodejs-current~26
 ARG NODE_APK=nodejs~24
 
 RUN apk upgrade --no-cache && \
@@ -85,7 +84,7 @@ RUN apk upgrade --no-cache && \
 COPY --from=builder /out/ /
 
 RUN ln -s /usr/local/share/dcmtk-$DCMTK_VER /usr/local/share/dcmtk && \
-    if ldd /usr/local/bin/* 2>&1 | grep 'not found'; then \
+    if ldd /usr/local/bin/* 2>&1 | grep -E 'not found|Error relocating'; then \
         echo 'DCMTK was built against other library versions: pass BUILDER_IMAGE=$ALPINE_IMAGE' >&2; exit 1; \
     fi
 

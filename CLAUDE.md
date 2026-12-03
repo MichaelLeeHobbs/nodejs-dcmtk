@@ -9,7 +9,7 @@ Docker image project that combines Node.js Alpine with DCMTK (DICOM Toolkit) pre
 ## Build & Test Commands
 
 ```bash
-npm run build              # Regenerate GitHub Actions workflow from Handlebars templates
+#   npm run build is stale: do not run it (see Workflow Generator below)
 npm run test:build         # Build test image: Node 18.19.1 + DCMTK 3.6.7
 npm run test:build2        # Build test image: Node 22.4.0 + DCMTK 3.6.8
 npm run start:image:sleep  # Run test container for interactive debugging
@@ -32,7 +32,7 @@ tools/localTest.bat
 
 Build args: `NODE_VER` (e.g. `24.12.0-alpine3.23`), `DCMTK_VER` (e.g. `3.7.0`), `BUILDER_IMAGE` (default `alpine:3.18`).
 
-**alpine-node target** (`--target alpine-node`): digest-pinned `alpine:3.24` + `apk upgrade` + `apk add $NODE_APK` (`nodejs~24` or `nodejs-current~26`), runtime libs, `node` user at 1000:1000, no npm/yarn/corepack. Needs `BUILDER_IMAGE` set to the same image as `ALPINE_IMAGE`; an `ldd` check fails the build otherwise. Bump the digest in both the Dockerfile and the workflow's `ALPINE_IMAGE`.
+**alpine-node target** (`--target alpine-node`): digest-pinned `alpine:3.24` + `apk upgrade` + `apk add $NODE_APK` (`nodejs~24` or `nodejs-current~26`), runtime libs, `node` user at 1000:1000, no npm/yarn/corepack. Needs `BUILDER_IMAGE` set to the same image as `ALPINE_IMAGE`; an `ldd` check fails the build on missing libraries or symbols, but it can't catch every mismatch. Bump the digest in both the Dockerfile and the workflow's `ALPINE_IMAGE`.
 
 ### Workflow Generator (`src/`)
 
