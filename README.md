@@ -33,6 +33,38 @@ Use the floating tag to pick up Node.js security releases automatically, or the 
 **DCMTK Versions:** 3.6.7, 3.6.8, 3.6.9, 3.7.0  
 **Node.js Versions:** 22.x, 24.x, 26.x (Alpine 3.24)
 
+### Alpine-Node variant
+
+These tags start from `alpine:3.24` and install Node.js from Alpine's own packages (`nodejs` for 24, `nodejs-current` for 26) instead of using the official `node` image. Node then uses Alpine's system OpenSSL rather than a bundled copy, so `apk upgrade` patches OpenSSL, and image scanners no longer report the official image's bundled OpenSSL headers or its Node binary.
+
+| Tag pattern | Example | Updates |
+|---|---|---|
+| `dcmtk-{DCMTK_VERSION}-alpine{ALPINE_VERSION}-nodejs{NODE_MAJOR}` | `dcmtk-3.7.0-alpine3.24-nodejs24` | Floating: moves to each rebuild, with the Alpine `nodejs` package current at build time |
+| `dcmtk-{DCMTK_VERSION}-alpine{ALPINE_VERSION}-nodejs{NODE_VERSION}` | `dcmtk-3.7.0-alpine3.24-nodejs24.22.3` | Fixed Node.js version; a rebuild at the same version still takes newer Alpine packages. Pin by digest for byte-for-byte reproducible builds |
+
+Available for DCMTK 3.7.0 with Node.js 24 and 26.
+
+How it differs from the official-image tags:
+
+- **No npm, npx, yarn or corepack.** Their vendored dependency trees are a large share of image scan findings. Install dependencies in a builder stage (for example `FROM node:24-alpine`) and copy `node_modules` into this image. Native addons built there share the Node.js major's ABI and musl, but test any that link OpenSSL or zlib: Alpine's Node uses the system copies, not bundled ones.
+- **Run `apk upgrade --no-cache` in your own image** to pick up Alpine fixes (OpenSSL included) published after this image was built.
+- A `node` user and group exist at uid/gid 1000, as in the official image.
+
+```dockerfile
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+FROM michaelleehobbs/nodejs-dcmtk:dcmtk-3.7.0-alpine3.24-nodejs24
+RUN apk upgrade --no-cache
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+USER node
+CMD ["node", "index.js"]
+```
+
 ## Quick Start
 
 ```bash
@@ -142,6 +174,15 @@ docker build \
   --build-arg NODE_VER=24.22.1-alpine3.24 \
   --build-arg DCMTK_VER=3.7.0 \
   -t nodejs-dcmtk:custom .
+
+# Alpine-Node variant: builder and runtime must be the same Alpine image
+ALPINE_IMAGE=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+docker build --target alpine-node \
+  --build-arg BUILDER_IMAGE=$ALPINE_IMAGE \
+  --build-arg ALPINE_IMAGE=$ALPINE_IMAGE \
+  --build-arg NODE_APK=nodejs~24 \
+  --build-arg DCMTK_VER=3.7.0 \
+  -t nodejs-dcmtk:alpine-node24 .
 ```
 
 ## License
