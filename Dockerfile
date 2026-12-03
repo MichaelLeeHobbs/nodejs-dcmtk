@@ -1,9 +1,13 @@
 # Global build arguments (declared before any FROM)
-ARG NODE_VER
+# Needs a default even for --target alpine-node: BuildKit parses every FROM, used or not
+ARG NODE_VER=24.22.1-alpine3.24
 ARG DCMTK_VER
+# The alpine-node target needs BUILDER_IMAGE=$ALPINE_IMAGE so DCMTK links the sonames its runtime has
+ARG BUILDER_IMAGE=alpine:3.18
+ARG ALPINE_IMAGE=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
 # ============ Builder stage ============
-FROM alpine:3.18 AS builder
+FROM ${BUILDER_IMAGE} AS builder
 
 # Re-declare build args for this stage
 ARG DCMTK_VER
@@ -57,7 +61,38 @@ RUN cd dcmtk-install \
 RUN mkdir /out \
     && rsync --files-from=dcmtk-install/install_manifest.txt / /out
 
-# ============ Final stage ============
+# ============ alpine-node target (docker build --target alpine-node) ============
+# Node and OpenSSL come from Alpine's packages rather than the official node image's bundled
+# copies, so `apk upgrade` patches both. No npm/yarn/corepack: their vendored trees are scan findings.
+FROM ${ALPINE_IMAGE} AS alpine-node
+
+ARG DCMTK_VER
+ARG NODE_APK=nodejs~24
+
+RUN apk upgrade --no-cache && \
+    apk add --no-cache \
+        "$NODE_APK" \
+        icu-data-full \
+        libxml2 \
+        zlib \
+        libpng \
+        tiff \
+        openssl && \
+    addgroup -g 1000 node && \
+    adduser -u 1000 -G node -h /home/node -s /bin/sh -D node
+
+COPY --from=builder /out/ /
+
+RUN ln -s /usr/local/share/dcmtk-$DCMTK_VER /usr/local/share/dcmtk && \
+    if ldd /usr/local/bin/* 2>&1 | grep -E 'not found|Error relocating'; then \
+        echo 'DCMTK was built against other library versions: pass BUILDER_IMAGE=$ALPINE_IMAGE' >&2; exit 1; \
+    fi
+
+ENV DCMDICTPATH=/usr/local/share/dcmtk/dicom.dic
+
+CMD ["node"]
+
+# ============ Final stage (default target: official node image) ============
 FROM node:$NODE_VER
 
 # Re-declare build args for this stage
