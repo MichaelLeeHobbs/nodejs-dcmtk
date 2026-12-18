@@ -32,7 +32,7 @@ tools/localTest.bat
 
 Build args: `NODE_VER` (e.g. `24.12.0-alpine3.23`), `DCMTK_VER` (e.g. `3.7.0`), `BUILDER_IMAGE` (default `alpine:3.18`).
 
-**alpine-node target** (`--target alpine-node`): digest-pinned `alpine:3.24` + `apk upgrade` + `apk add $NODE_APK` (`nodejs~24` or `nodejs-current~26`), runtime libs, `node` user at 1000:1000, no npm/yarn/corepack. Needs `BUILDER_IMAGE` set to the same image as `ALPINE_IMAGE`; an `ldd` check fails the build on missing libraries or symbols, but it can't catch every mismatch. Bump the digest in both the Dockerfile and the workflow's `ALPINE_IMAGE`.
+**alpine-node target** (`--target alpine-node`): digest-pinned `alpine` + `apk upgrade` + `apk add $NODE_APK` (`nodejs~24` or `nodejs-current~26` on 3.24, `nodejs~26` on 3.25), runtime libs, `node` user at 1000:1000, no npm/yarn/corepack. Needs `BUILDER_IMAGE` set to the same image as `ALPINE_IMAGE`; an `ldd` check fails the build on missing libraries or symbols, but it can't catch every mismatch. Each workflow matrix entry carries its own `alpine_image` digest; bump it there and the Dockerfile's `ALPINE_IMAGE` default.
 
 ### Workflow Generator (`src/`)
 
@@ -45,8 +45,8 @@ GitHub Actions triggers on every push. The `build` job's matrix builds all DCMTK
 ## Current Version Matrix
 
 - **DCMTK:** 3.6.7, 3.6.8, 3.6.9, 3.7.0
-- **Node.js:** 22.23.4, 24.22.1, 26.12.1 (all Alpine 3.24)
-- **Alpine-Node variant:** DCMTK 3.7.0 × Alpine 3.24 `nodejs` 24 and `nodejs-current` 26
+- **Node.js:** 22.23.4, 24.22.1, 26.15.1 (all Alpine 3.24)
+- **Alpine-Node variant:** DCMTK 3.7.0 × Alpine 3.24 `nodejs` 24, Alpine 3.24 `nodejs-current` 26 (stuck at 26.13.1), Alpine 3.25 `nodejs` 26
 
 To add versions: edit the matrices in `.github/workflows/dockerimage.yml`.
 

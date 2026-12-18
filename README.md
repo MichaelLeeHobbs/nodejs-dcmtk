@@ -35,14 +35,20 @@ Use the floating tag to pick up Node.js security releases automatically, or the 
 
 ### Alpine-Node variant
 
-These tags start from `alpine:3.24` and install Node.js from Alpine's own packages (`nodejs` for 24, `nodejs-current` for 26) instead of using the official `node` image. Node then uses Alpine's system OpenSSL rather than a bundled copy, so `apk upgrade` patches OpenSSL, and image scanners no longer report the official image's bundled OpenSSL headers or its Node binary.
+These tags start from `alpine:3.24` or `alpine:3.25` and install Node.js from Alpine's own packages instead of using the official `node` image. Node then uses Alpine's system OpenSSL rather than a bundled copy, so `apk upgrade` patches OpenSSL, and image scanners no longer report the official image's bundled OpenSSL headers or its Node binary.
 
 | Tag pattern | Example | Updates |
 |---|---|---|
 | `dcmtk-{DCMTK_VERSION}-alpine{ALPINE_VERSION}-nodejs{NODE_MAJOR}` | `dcmtk-3.7.0-alpine3.24-nodejs24` | Floating: moves to each rebuild, with the Alpine `nodejs` package current at build time |
 | `dcmtk-{DCMTK_VERSION}-alpine{ALPINE_VERSION}-nodejs{NODE_VERSION}` | `dcmtk-3.7.0-alpine3.24-nodejs24.22.3` | Fixed Node.js version; a rebuild at the same version still takes newer Alpine packages. Pin by digest for byte-for-byte reproducible builds |
 
-Available for DCMTK 3.7.0 with Node.js 24 and 26.
+Available for DCMTK 3.7.0:
+
+| Alpine | Node.js | Alpine package |
+|---|---|---|
+| 3.24 | 24 | `nodejs` |
+| 3.24 | 26 | `nodejs-current` (stuck at 26.13.1, affected by CVE-2026-143945: use 3.25) |
+| 3.25 | 26 | `nodejs` |
 
 How it differs from the official-image tags:
 
