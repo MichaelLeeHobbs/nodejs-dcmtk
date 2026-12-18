@@ -16,7 +16,7 @@ jobs:
         dcmtk_version: ['3.6.7', '3.6.8', '3.6.9', '3.7.0']
         # Keep one entry per Node major: each also publishes a floating dcmtk-X-nodejs-<major> tag
         node_version: [
-          '26.12.1-alpine3.24',
+          '26.15.1-alpine3.24',
           '24.22.1-alpine3.24',
           '22.23.4-alpine3.24',
 #          '20.19.6-alpine3.23', #'20.18.3-alpine3.21',
@@ -66,14 +66,16 @@ jobs:
       PUBLISH: ${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' }}
       IMAGE: michaelleehobbs/nodejs-dcmtk
       # Builder and runtime must be the same Alpine so DCMTK links the runtime's sonames
-      ALPINE_IMAGE: alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
-      ALPINE_VER: '3.24'
+      ALPINE_IMAGE: ${{ matrix.node.alpine_image }}
+      ALPINE_VER: ${{ matrix.node.alpine }}
     strategy:
       matrix:
         dcmtk_version: ['3.7.0']
+        # Alpine 3.24 stops at nodejs-current 26.13.1 (CVE-2026-143945); 3.25 ships Node 26 as its main `nodejs`
         node:
-          - { major: '24', apk: 'nodejs~24' }
-          - { major: '26', apk: 'nodejs-current~26' }
+          - { major: '24', apk: 'nodejs~24', alpine: '3.24', alpine_image: 'alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf' }
+          - { major: '26', apk: 'nodejs-current~26', alpine: '3.24', alpine_image: 'alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf' }
+          - { major: '26', apk: 'nodejs~26', alpine: '3.25', alpine_image: 'alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e' }
     steps:
       - uses: actions/checkout@v3
 
